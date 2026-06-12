@@ -1,0 +1,36 @@
+name: Daily Ufone Reward Claim
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Runs every day at midnight UTC
+  workflow_dispatch: # Allows manual trigger
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build and Run
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          # If the script needs to run once and exit, we might need to modify main.rs
+          # But since it's a bot, it usually runs forever.
+          # For a cron job, we might want a version that just claims and exits.
+        run: |
+          # Check if data.db exists, if not create it (or handle it via your persistence strategy)
+          # For a real cron job, you'd need to restore the database first.
+          cargo run --release -- --auto-claim
